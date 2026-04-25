@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QwKite</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0f0f;
+            color: #e0e0e0;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            padding: 40px 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 42px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #00ffcc, #00cc88);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .subtitle {
+            color: #00ffcc;
+            margin-bottom: 30px;
+            font-size: 14px;
+            border-left: 3px solid #00ffcc;
+            padding-left: 15px;
+        }
+
+        .card {
+            background: #0d1515;
+            border: 1px solid #1a3a3a;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card h2 {
+            color: #00ffcc;
+            font-size: 20px;
+            margin-bottom: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .control {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .control input {
+            background: #1a2a2a;
+            border: 1px solid #1a3a3a;
+            color: #00ffcc;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            width: 100px;
+        }
+
+        button {
+            background: #1a2a2a;
+            border: 1px solid #00ffcc;
+            color: #00ffcc;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.15s;
+        }
+
+        button:hover {
+            background: #00ffcc;
+            color: #0a0f0f;
+        }
+
+        .image-container {
+            text-align: center;
+            margin: 20px 0;
+            background: #0a0f0f;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #1a3a3a;
+        }
+
+        canvas {
+            background: #f5f5f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            max-width: 100%;
+            height: auto;
+        }
+
+        .info {
+            background: #0a0f0f;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 13px;
+            color: #888;
+            word-break: break-all;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #1a3a3a;
+            margin: 20px 0;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #1a3a3a;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .download-btn {
+            background: #00cc88;
+            border-color: #00cc88;
+            color: #0a0f0f;
+            margin-left: 10px;
+        }
+
+        .download-btn:hover {
+            background: #00ffcc;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>QwKite</h1>
+        <div class="subtitle">Random Circle Image Generator — Pure Browser</div>
+
+        <div class="card">
+            <h2>Controls</h2>
+            <div class="control-group">
+                <div class="control">
+                    <label>Width (px)</label>
+                    <input type="number" id="widthInput" value="32" min="16" max="1024" step="1">
+                </div>
+                <div class="control">
+                    <label>Height (px)</label>
+                    <input type="number" id="heightInput" value="32" min="16" max="1024" step="1">
+                </div>
+                <div class="control">
+                    <label>Seed (optional)</label>
+                    <input type="number" id="seedInput" placeholder="random">
+                </div>
+                <button id="generateBtn">Generate New</button>
+                <button id="downloadBtn" class="download-btn">Download as PNG</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Generated Image</h2>
+            <div class="image-container">
+                <canvas id="imageCanvas"></canvas>
+            </div>
+            <div class="info" id="infoText">
+                Click Generate to create a random circle image
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>How to Use</h2>
+            <p>Set width and height (16-1024 pixels), optionally add a seed number for reproducible images, then click Generate. The image is created entirely in your browser using Canvas API and your computer's random number generator.</p>
+            <hr>
+            <p><strong>Seed behavior:</strong> Same seed + same dimensions = same image every time. Leave seed empty for true random each generation.</p>
+            <p><strong>Circles:</strong> Each image contains 5-20 randomly placed circles with random colors, sizes, and opacity.</p>
+        </div>
+
+        <div class="footer">
+            QwKite — Random Circle PNG Generator | No server, runs entirely in your browser
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('imageCanvas');
+        const ctx = canvas.getContext('2d');
+        const widthInput = document.getElementById('widthInput');
+        const heightInput = document.getElementById('heightInput');
+        const seedInput = document.getElementById('seedInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const infoText = document.getElementById('infoText');
+
+        function seededRandom(seed) {
+            let s = seed;
+            return function() {
+                s = (s * 9301 + 49297) % 233280;
+                return s / 233280;
+            };
+        }
+
+        function getRandomInt(min, max, randFunc) {
+            return Math.floor(randFunc() * (max - min + 1)) + min;
+        }
+
+        function generateRandomImage() {
+            let width = parseInt(widthInput.value);
+            let height = parseInt(heightInput.value);
+            let seedRaw = seedInput.value.trim();
+            
+            if (isNaN(width) || width < 16) width = 32;
+            if (isNaN(height) || height < 16) height = 32;
+            if (width > 1024) width = 1024;
+            if (height > 1024) height = 1024;
+            
+            widthInput.value = width;
+            heightInput.value = height;
+            
+            canvas.width = width;
+            canvas.height = height;
+            
+            let rand;
+            let seedValue = null;
+            
+            if (seedRaw !== "") {
+                seedValue = parseInt(seedRaw);
+                if (isNaN(seedValue)) seedValue = 12345;
+                rand = seededRandom(seedValue);
+                infoText.innerHTML = `Seed: ${seedValue} | Size: ${width}x${height} | Image is reproducible`;
+            } else {
+                const randomSeed = Math.floor(Math.random() * 999999);
+                rand = seededRandom(randomSeed);
+                infoText.innerHTML = `Random seed: ${randomSeed} | Size: ${width}x${height} | True random (no seed)`;
+            }
+            
+            ctx.fillStyle = '#f5f5f0';
+            ctx.fillRect(0, 0, width, height);
+            
+            const numCircles = getRandomInt(5, 20, rand);
+            
+            for (let i = 0; i < numCircles; i++) {
+                const maxRadius = Math.min(width, height) * 0.35;
+                const radius = getRandomInt(10, maxRadius, rand);
+                const x = getRandomInt(radius, width - radius, rand);
+                const y = getRandomInt(radius, height - radius, rand);
+                
+                const r = getRandomInt(50, 255, rand);
+                const g = getRandomInt(50, 255, rand);
+                const b = getRandomInt(50, 255, rand);
+                const alpha = rand() * 0.6 + 0.3;
+                
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                ctx.fill();
+                
+                if (rand() > 0.6) {
+                    ctx.beginPath();
+                    ctx.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.2, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${rand() * 0.5})`;
+                    ctx.fill();
+                }
+                
+                if (rand() > 0.75) {
+                    ctx.beginPath();
+                    ctx.arc(x + radius * 0.2, y + radius * 0.2, radius * 0.12, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(0, 0, 0, ${rand() * 0.3})`;
+                    ctx.fill();
+                }
+            }
+            
+            for (let i = 0; i < 3 && rand() > 0.7; i++) {
+                const radius = getRandomInt(5, 15, rand);
+                const x = getRandomInt(radius, width - radius, rand);
+                const y = getRandomInt(radius, height - radius, rand);
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 215, 0, ${rand() * 0.4 + 0.2})`;
+                ctx.fill();
+            }
+        }
+
+        function downloadImage() {
+            try {
+                const link = document.createElement('a');
+                let filename = 'qw kite';
+                const seedRaw = seedInput.value.trim();
+                
+                if (seedRaw !== "") {
+                    filename += `_seed_${seedRaw}`;
+                } else {
+                    filename += `_random`;
+                }
+                filename += `_${canvas.width}x${canvas.height}.png`;
+                
+                link.download = filename;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                infoText.innerHTML = infoText.innerHTML + ' | Downloaded';
+                setTimeout(() => {
+                    if (infoText.innerHTML.includes('| Downloaded')) {
+                        const seedRawNow = seedInput.value.trim();
+                        if (seedRawNow !== "") {
+                            infoText.innerHTML = `Seed: ${seedRawNow} | Size: ${canvas.width}x${canvas.height} | Image is reproducible | Downloaded`;
+                        } else {
+                            infoText.innerHTML = `Random | Size: ${canvas.width}x${canvas.height} | True random | Downloaded`;
+                        }
+                    }
+                }, 1500);
+            } catch(e) {
+                alert('Could not download image');
+            }
+        }
+
+        generateBtn.onclick = generateRandomImage;
+        downloadBtn.onclick = downloadImage;
+        
+        generateRandomImage();
+    </script>
+</body>
+</html>
